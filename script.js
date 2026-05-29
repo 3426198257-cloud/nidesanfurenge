@@ -372,6 +372,16 @@ async function generateShareCard() {
   const result = results[resultKey];
   const canvas = document.querySelector("#shareCanvas");
   const ctx = canvas.getContext("2d");
+
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = "source-over";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  ctx.direction = "ltr";
+  ctx.shadowColor = "transparent";
+  ctx.shadowBlur = 0;
+
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = result.bg;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -406,6 +416,8 @@ async function generateShareCard() {
 
 function drawShareVisual(ctx, resultKey) {
   ctx.save();
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
   roundRect(ctx, 165, 112, 570, 760, 42);
   ctx.clip();
   const grad = ctx.createLinearGradient(165, 112, 735, 872);
