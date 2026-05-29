@@ -107,14 +107,15 @@ function getResultUrl(resultKey) {
 }
 
 const bgm = {
+  audio: null,
   context: null,
   gain: null,
   enabled: false,
-  timer: null,
-  step: 0,
-  notes: [659.25, 783.99, 880, 1046.5, 987.77, 880, 783.99, 659.25, 587.33, 659.25, 783.99, 880, 783.99, 739.99, 659.25, 587.33],
-  bass: [261.63, 261.63, 329.63, 329.63, 293.66, 293.66, 392, 392],
   init() {
+    if (!this.audio) {
+      this.audio = document.querySelector("#bgmAudio");
+      if (this.audio) this.audio.volume = 1;
+    }
     if (this.context) return;
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     if (!AudioContext) return;
@@ -125,36 +126,24 @@ const bgm = {
   },
   async start() {
     this.init();
-    if (!this.context) return;
-    if (this.context.state === "suspended") await this.context.resume();
+    if (this.context && this.context.state === "suspended") await this.context.resume();
+    if (!this.audio) return;
+    this.audio.currentTime = this.audio.currentTime || 0;
+    await this.audio.play().catch(() => {});
     this.enabled = true;
-    this.tick();
-    if (!this.timer) this.timer = window.setInterval(() => this.tick(), 285);
     refreshMusicButton();
   },
   stop() {
     this.enabled = false;
-    if (this.timer) window.clearInterval(this.timer);
-    this.timer = null;
+    if (this.audio) this.audio.pause();
     refreshMusicButton();
   },
   toggle() {
     if (this.enabled) this.stop();
     else this.start();
   },
-  tick() {
-    if (!this.enabled || !this.context || !this.gain) return;
-    const freq = this.notes[this.step % this.notes.length];
-    const bassFreq = this.bass[this.step % this.bass.length];
-    const t = this.context.currentTime;
-    this.play(freq, t, 0.13, "triangle", 0.12);
-    if (this.step % 2 === 0) this.play(bassFreq, t, 0.18, "sine", 0.075);
-    if (this.step % 4 === 0) this.kick(t);
-    if (this.step % 2 === 1) this.hat(t + 0.025);
-    if (this.step % 8 === 3) this.play(freq * 2, t + 0.055, 0.09, "triangle", 0.055);
-    this.step += 1;
-  },
   play(freq, startTime, duration, type, volume) {
+    if (!this.context || !this.gain) return;
     const osc = this.context.createOscillator();
     const noteGain = this.context.createGain();
     osc.type = type;
@@ -167,39 +156,8 @@ const bgm = {
     osc.start(startTime);
     osc.stop(startTime + duration + 0.03);
   },
-  kick(startTime) {
-    const osc = this.context.createOscillator();
-    const noteGain = this.context.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(150, startTime);
-    osc.frequency.exponentialRampToValueAtTime(70, startTime + 0.12);
-    noteGain.gain.setValueAtTime(0.12, startTime);
-    noteGain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.14);
-    osc.connect(noteGain);
-    noteGain.connect(this.gain);
-    osc.start(startTime);
-    osc.stop(startTime + 0.16);
-  },
-  hat(startTime) {
-    const bufferSize = Math.floor(this.context.sampleRate * 0.05);
-    const buffer = this.context.createBuffer(1, bufferSize, this.context.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i += 1) data[i] = Math.random() * 2 - 1;
-    const noise = this.context.createBufferSource();
-    const filter = this.context.createBiquadFilter();
-    const noteGain = this.context.createGain();
-    noise.buffer = buffer;
-    filter.type = "highpass";
-    filter.frequency.value = 5200;
-    noteGain.gain.setValueAtTime(0.045, startTime);
-    noteGain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.045);
-    noise.connect(filter);
-    filter.connect(noteGain);
-    noteGain.connect(this.gain);
-    noise.start(startTime);
-    noise.stop(startTime + 0.055);
-  },
   chime() {
+    this.init();
     if (!this.enabled || !this.context) return;
     const t = this.context.currentTime;
     this.play(1046.5, t, 0.11, "triangle", 0.1);
