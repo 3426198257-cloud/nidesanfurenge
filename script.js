@@ -97,6 +97,95 @@ const state = {
 
 const app = document.querySelector("#app");
 const accentOrder = ["#f05f88", "#3f9bdf", "#f2b331", "#13233a"];
+const publicBaseUrl = "https://3426198257-cloud.github.io/nidesanfurenge/";
+const sanfuOfficialUrl = "https://www.sanfu.com/";
+
+function getResultUrl(resultKey) {
+  const url = new URL(publicBaseUrl);
+  url.searchParams.set("result", resultKey);
+  return url.toString();
+}
+
+const bgm = {
+  context: null,
+  gain: null,
+  enabled: false,
+  timer: null,
+  step: 0,
+  notes: [523.25, 659.25, 783.99, 659.25, 587.33, 739.99, 880, 739.99],
+  init() {
+    if (this.context) return;
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) return;
+    this.context = new AudioContext();
+    this.gain = this.context.createGain();
+    this.gain.gain.value = 0.045;
+    this.gain.connect(this.context.destination);
+  },
+  async start() {
+    this.init();
+    if (!this.context) return;
+    if (this.context.state === "suspended") await this.context.resume();
+    this.enabled = true;
+    this.tick();
+    if (!this.timer) this.timer = window.setInterval(() => this.tick(), 420);
+    refreshMusicButton();
+  },
+  stop() {
+    this.enabled = false;
+    if (this.timer) window.clearInterval(this.timer);
+    this.timer = null;
+    refreshMusicButton();
+  },
+  toggle() {
+    if (this.enabled) this.stop();
+    else this.start();
+  },
+  tick() {
+    if (!this.enabled || !this.context || !this.gain) return;
+    const freq = this.notes[this.step % this.notes.length];
+    const t = this.context.currentTime;
+    this.play(freq, t, 0.18, "triangle", 0.07);
+    if (this.step % 2 === 0) this.play(freq / 2, t, 0.28, "sine", 0.035);
+    this.step += 1;
+  },
+  play(freq, startTime, duration, type, volume) {
+    const osc = this.context.createOscillator();
+    const noteGain = this.context.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    noteGain.gain.setValueAtTime(0.0001, startTime);
+    noteGain.gain.exponentialRampToValueAtTime(volume, startTime + 0.018);
+    noteGain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+    osc.connect(noteGain);
+    noteGain.connect(this.gain);
+    osc.start(startTime);
+    osc.stop(startTime + duration + 0.03);
+  },
+  chime() {
+    if (!this.enabled || !this.context) return;
+    const t = this.context.currentTime;
+    this.play(1046.5, t, 0.12, "triangle", 0.06);
+    this.play(1318.5, t + 0.08, 0.14, "triangle", 0.045);
+  },
+};
+
+function renderMusicButton() {
+  return `
+    <button class="music-btn${bgm.enabled ? " is-on" : ""}" data-action="music" aria-label="${bgm.enabled ? "关闭背景音乐" : "开启背景音乐"}">
+      <span>${bgm.enabled ? "♪" : "♫"}</span>
+    </button>
+  `;
+}
+
+function refreshMusicButton() {
+  const button = document.querySelector(".music-btn");
+  if (!button) return;
+  button.classList.toggle("is-on", bgm.enabled);
+  button.setAttribute("aria-label", bgm.enabled ? "关闭背景音乐" : "开启背景音乐");
+  const icon = button.querySelector("span");
+  if (icon) icon.textContent = bgm.enabled ? "♪" : "♫";
+}
 
 function setHash(resultKey) {
   const url = new URL(window.location.href);
@@ -123,6 +212,7 @@ function renderStart() {
   clearHash();
   app.innerHTML = `
     <section class="screen start-screen">
+      ${renderMusicButton()}
       <div class="stage">
         <div class="start-visual" aria-hidden="true">
           <span class="motion-line line-pink" style="--dx:-90px;--dy:-35px;--rot:28deg"></span>
@@ -148,6 +238,7 @@ function renderQuestion() {
   const percent = Math.round((state.index / questions.length) * 100);
   app.innerHTML = `
     <section class="screen question-screen">
+      ${renderMusicButton()}
       <div class="float-icons" aria-hidden="true">
         <span class="float-icon">${iconSvg("hanger")}</span>
         <span class="float-icon">${iconSvg("headphone")}</span>
@@ -191,6 +282,7 @@ function renderLoading() {
   ];
   app.innerHTML = `
     <section class="screen loading-screen">
+      ${renderMusicButton()}
       <div class="stage">
         <div class="spinner-visual" aria-hidden="true">
           <span class="orbit one"></span>
@@ -236,7 +328,15 @@ function renderVisual(resultKey) {
         <span class="fusion-line p"></span>
         <span class="fusion-line b"></span>
         <span class="fusion-line y"></span>
+        <span class="all-glow"></span>
+        <span class="all-copy">全都能搭</span>
+        <span class="all-icon all-style"><i></i><b></b></span>
+        <span class="all-icon all-mood"><i></i></span>
+        <span class="all-icon all-life"><i></i></span>
+        <span class="all-dot d1"></span>
+        <span class="all-dot d2"></span>
         <strong>搭</strong>
+        <span class="mini-tag">搭·全能</span>
       </div>
     `;
   }
@@ -286,6 +386,7 @@ function renderResult(resultKey) {
   setHash(resultKey);
   app.innerHTML = `
     <section class="screen result-screen" style="--result-bg:${result.bg}">
+      ${renderMusicButton()}
       <div class="stage">
         ${renderVisual(resultKey)}
         <section class="result-copy">
@@ -313,6 +414,7 @@ function renderResult(resultKey) {
 function chooseOption(button) {
   const type = button.dataset.type;
   button.classList.add("selected");
+  bgm.chime();
   state.scores[type] += 1;
   state.picks.push(type);
   window.setTimeout(() => {
@@ -343,8 +445,9 @@ function showToast(message) {
 }
 
 async function copyResultLink() {
+  const resultKey = new URL(window.location.href).searchParams.get("result") || calculateResult();
   try {
-    await navigator.clipboard.writeText(window.location.href);
+    await navigator.clipboard.writeText(getResultUrl(resultKey));
     showToast("结果链接已复制");
   } catch {
     showToast("可直接复制浏览器地址分享");
@@ -372,6 +475,7 @@ async function generateShareCard() {
   const result = results[resultKey];
   const canvas = document.querySelector("#shareCanvas");
   const ctx = canvas.getContext("2d");
+  const shareUrl = getResultUrl(resultKey);
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = 1;
@@ -399,19 +503,56 @@ async function generateShareCard() {
   ctx.font = "900 48px sans-serif";
   ctx.fillText(`我是${result.type}`, 90, 960);
   ctx.font = "800 34px sans-serif";
-  wrapText(ctx, result.slogan, 90, 1022, 720, 48);
+  wrapText(ctx, result.slogan, 90, 1022, 500, 48);
   ctx.font = "700 26px sans-serif";
-  wrapText(ctx, "我测出了我的三福潮趣搭子类型，你也来测测？", 90, 1090, 720, 38);
+  wrapText(ctx, "我测出了我的三福潮趣搭子类型，你也来测测？", 90, 1088, 500, 38);
+  drawQrCode(ctx, shareUrl, 670, 982, 140);
   ctx.font = "900 28px sans-serif";
   ctx.fillText("三福 SANFU", 90, 1155);
-  ctx.textAlign = "right";
-  ctx.fillText("有搭，才有趣", 810, 1155);
+  ctx.font = "800 21px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("扫码测一测", 740, 1155);
 
   const link = document.createElement("a");
   link.download = `三福${result.type}分享卡.png`;
   link.href = canvas.toDataURL("image/png");
   link.click();
   showToast("分享卡已生成");
+}
+
+function drawQrCode(ctx, text, x, y, size) {
+  ctx.save();
+  roundRect(ctx, x - 10, y - 10, size + 20, size + 38, 22);
+  ctx.fillStyle = "rgba(255, 250, 242, 0.86)";
+  ctx.fill();
+
+  if (!window.qrcode) {
+    ctx.fillStyle = "#13233a";
+    ctx.textAlign = "center";
+    ctx.font = "800 18px sans-serif";
+    wrapText(ctx, "复制链接分享", x + size / 2, y + 58, size, 28);
+    ctx.restore();
+    return;
+  }
+
+  const qr = window.qrcode(0, "M");
+  qr.addData(text);
+  qr.make();
+  const count = qr.getModuleCount();
+  const quiet = 4;
+  const cell = size / (count + quiet * 2);
+
+  ctx.fillStyle = "#fffaf2";
+  ctx.fillRect(x, y, size, size);
+  ctx.fillStyle = "#13233a";
+  for (let row = 0; row < count; row += 1) {
+    for (let col = 0; col < count; col += 1) {
+      if (qr.isDark(row, col)) {
+        ctx.fillRect(x + (col + quiet) * cell, y + (row + quiet) * cell, Math.ceil(cell), Math.ceil(cell));
+      }
+    }
+  }
+  ctx.restore();
 }
 
 function drawShareVisual(ctx, resultKey) {
@@ -470,15 +611,22 @@ function drawShareVisual(ctx, resultKey) {
     ctx.fillText("今天", 250, 272);
     ctx.fillText("一起逛", 250, 338);
   } else {
-    drawRoundedLine(ctx, 255, 500, 645, 360, 24, "#f36c91");
-    drawRoundedLine(ctx, 255, 360, 645, 500, 24, "#59aee9");
-    drawRoundedLine(ctx, 450, 275, 450, 650, 24, "#ffc53f");
+    drawRoundedLine(ctx, 240, 570, 660, 330, 26, "#f36c91");
+    drawRoundedLine(ctx, 238, 334, 662, 574, 26, "#59aee9");
+    drawRoundedLine(ctx, 450, 246, 450, 692, 26, "#ffc53f");
+    drawShoe(ctx, 242, 612, -12, "#fffaf2", "#f36c91");
+    drawEarbud(ctx, 620, 352, "#fffaf2", "#59aee9");
+    drawBag(ctx, 532, 574, "#fff2a8", "#13233a");
     ctx.fillStyle = "rgba(255,255,255,.68)";
     roundRect(ctx, 310, 362, 280, 210, 34);
     ctx.fill();
     ctx.fillStyle = "#13233a";
-    ctx.font = "900 150px sans-serif";
+    ctx.textAlign = "left";
+    ctx.font = "900 54px sans-serif";
+    ctx.fillText("全都", 250, 268);
+    ctx.fillText("能搭", 250, 334);
     ctx.textAlign = "center";
+    ctx.font = "900 150px sans-serif";
     ctx.fillText("搭", 450, 518);
     ctx.textAlign = "left";
   }
@@ -555,8 +703,13 @@ app.addEventListener("click", (event) => {
   if (!button) return;
   const action = button.dataset.action;
   if (action === "start") {
+    bgm.start();
     restart();
     renderQuestion();
+    return;
+  }
+  if (action === "music") {
+    bgm.toggle();
     return;
   }
   if (action === "restart") {
@@ -572,7 +725,7 @@ app.addEventListener("click", (event) => {
     return;
   }
   if (action === "visit") {
-    showToast("带上搭子，去三福逛一逛");
+    window.location.href = sanfuOfficialUrl;
     return;
   }
   if (button.classList.contains("option") && !button.classList.contains("selected")) {

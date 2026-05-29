@@ -79,6 +79,31 @@ button {
   font-weight: 700;
 }
 
+.music-btn {
+  position: absolute;
+  top: max(18px, env(safe-area-inset-top));
+  right: 18px;
+  z-index: 4;
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 2px solid rgba(19, 35, 58, 0.14);
+  border-radius: 50%;
+  background: rgba(255, 250, 242, 0.72);
+  box-shadow: 0 10px 22px rgba(19, 35, 58, 0.12);
+  color: var(--ink);
+  font-size: 21px;
+  font-weight: 950;
+  backdrop-filter: blur(10px);
+}
+
+.music-btn.is-on {
+  color: #fff;
+  background: var(--ink);
+  animation: musicPulse 1.3s ease-in-out infinite;
+}
+
 .start-visual {
   position: relative;
   height: min(46svh, 360px);
@@ -439,7 +464,9 @@ button {
   display: grid;
   place-items: center;
   background:
-    linear-gradient(135deg, rgba(247, 154, 174, 0.86), rgba(123, 184, 233, 0.8) 50%, rgba(255, 216, 107, 0.9));
+    radial-gradient(circle at 18% 18%, rgba(255, 250, 242, 0.7), transparent 18%),
+    radial-gradient(circle at 82% 78%, rgba(255, 250, 242, 0.54), transparent 20%),
+    linear-gradient(135deg, rgba(247, 154, 174, 0.9), rgba(123, 184, 233, 0.82) 50%, rgba(255, 216, 107, 0.94));
 }
 
 .allround-visual .fusion-line {
@@ -471,7 +498,7 @@ button {
 
 .allround-visual strong {
   position: relative;
-  z-index: 1;
+  z-index: 3;
   display: grid;
   width: 138px;
   height: 138px;
@@ -480,6 +507,154 @@ button {
   background: rgba(255, 255, 255, 0.72);
   font-size: 82px;
   font-weight: 950;
+  box-shadow: 0 18px 34px rgba(19, 35, 58, 0.16);
+}
+
+.all-glow {
+  position: absolute;
+  inset: 72px 46px 86px;
+  border-radius: 42px;
+  background: rgba(255, 250, 242, 0.25);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.22);
+}
+
+.all-copy {
+  position: absolute;
+  left: 26px;
+  top: 30px;
+  z-index: 4;
+  color: var(--ink);
+  font-size: 38px;
+  font-weight: 950;
+  line-height: 1.08;
+}
+
+.all-icon {
+  position: absolute;
+  z-index: 2;
+  display: block;
+  background: rgba(255, 250, 242, 0.9);
+  box-shadow: 0 14px 24px rgba(19, 35, 58, 0.13);
+}
+
+.all-style {
+  left: 35px;
+  bottom: 58px;
+  width: 95px;
+  height: 54px;
+  border-radius: 20px 24px 16px 16px;
+  transform: rotate(-12deg);
+}
+
+.all-style i {
+  position: absolute;
+  left: 20px;
+  top: 18px;
+  width: 35px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--ink);
+  box-shadow: 0 13px 0 var(--ink);
+  opacity: 0.18;
+}
+
+.all-style b {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  width: 24px;
+  height: 18px;
+  border-radius: 9px;
+  background: #f36c91;
+}
+
+.all-mood {
+  right: 40px;
+  top: 118px;
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+}
+
+.all-mood i {
+  position: absolute;
+  left: 22px;
+  top: 22px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #5ba9e6;
+}
+
+.all-mood::after {
+  position: absolute;
+  left: -64px;
+  top: 32px;
+  width: 116px;
+  height: 92px;
+  border-right: 10px solid #fffaf2;
+  border-bottom: 10px solid #fffaf2;
+  border-left: 10px solid #fffaf2;
+  border-radius: 0 0 88px 88px;
+  content: "";
+}
+
+.all-life {
+  right: 36px;
+  bottom: 50px;
+  width: 86px;
+  height: 102px;
+  border-radius: 15px 15px 8px 8px;
+  background: rgba(255, 246, 183, 0.94);
+  transform: rotate(10deg);
+}
+
+.all-life::before {
+  position: absolute;
+  left: 27px;
+  top: -15px;
+  width: 30px;
+  height: 34px;
+  border: 6px solid var(--ink);
+  border-bottom: 0;
+  border-radius: 28px 28px 0 0;
+  content: "";
+}
+
+.all-life i {
+  position: absolute;
+  left: 28px;
+  top: 54px;
+  width: 11px;
+  height: 11px;
+  border-radius: 4px;
+  background: var(--ink);
+  box-shadow:
+    20px 0 0 var(--ink),
+    0 20px 0 var(--ink),
+    20px 20px 0 var(--ink);
+  opacity: 0.18;
+}
+
+.all-dot {
+  position: absolute;
+  z-index: 2;
+  border-radius: 50%;
+  background: rgba(255, 250, 242, 0.78);
+}
+
+.all-dot.d1 {
+  left: 54px;
+  top: 132px;
+  width: 18px;
+  height: 18px;
+}
+
+.all-dot.d2 {
+  right: 78px;
+  bottom: 170px;
+  width: 28px;
+  height: 28px;
 }
 
 .mini-tag {
@@ -936,6 +1111,16 @@ button {
   82% {
     opacity: 1;
     transform: translate(-50%, 0);
+  }
+}
+
+@keyframes musicPulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.06);
   }
 }
 
