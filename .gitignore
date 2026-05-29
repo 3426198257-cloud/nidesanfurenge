@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.DS_Store
+Thumbs.db
+output/
+unified_posters/
+unified_posters_v2/
+unified_posters_v3/
+unified_posters_two_groups/
+unified_posters_two_groups_smaller/
